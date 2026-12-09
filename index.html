@@ -430,7 +430,7 @@ function docForm(kind,d){
     dlg.close();render();toast(nuevo?(isR?'Factura recurrente creada':isF?'Factura creada':'Presupuesto creado'):'Cambios guardados')};
   if(!nuevo)$('#del').onclick=()=>confirmBorrar(isR?'la factura recurrente':`${isF?'la factura':'el presupuesto'} ${d.num}`,()=>{const l=isR?S.recurrentes:isF?S.facturas:S.presupuestos;l.splice(l.findIndex(x=>x.id===d.id),1)});
   if($('#ver'))$('#ver').onclick=()=>verFactura(S.facturas.find(x=>x.id===d.id));
-  if($('#conv'))$('#conv').onclick=()=>{const p=S.presupuestos.find(x=>x.id===d.id);p.estado='facturado';const f={id:uid(),num:nextNum('F',S.facturas),cliente:p.cliente,fecha:today(),vence:addDays(today(),30),lineas:p.lineas.map(l=>({...l,iva:l.iva??p.iva})),iva:p.iva,irpf:p.irpf,exen:p.exen||'',estado:'pendiente'};S.facturas.push(f);save();render();toast('Presupuesto convertido en '+f.num);docForm('f',f)};
+  if($('#conv'))$('#conv').onclick=()=>convertir(S.presupuestos.find(x=>x.id===d.id));
   if($('#ya'))$('#ya').onclick=()=>{const r=S.recurrentes.find(x=>x.id===d.id);const f={id:uid(),num:nextNum('F',S.facturas),cliente:r.cliente,fecha:today(),vence:addDays(today(),30),lineas:r.lineas.map(l=>({...l})),iva:r.iva,irpf:r.irpf,exen:r.exen||'',estado:'pendiente',rec:r.id};S.facturas.push(f);r.proxima=addMonths(r.proxima,+r.cada);save();render();toast('Factura '+f.num+' creada');verFactura(f)};
 }
 function nuevaF(){const p=S.perfil,c=S.clientes[0];docForm('f',{num:nextNum('F',S.facturas),cliente:c&&c.id,fecha:today(),vence:addDays(today(),30),lineas:[{c:'',q:1,p:0,iva:+p.iva}],iva:+p.iva,irpf:c&&/^\d/.test(c.nif)?0:+p.irpf,estado:'pendiente',exen:''})}
@@ -457,18 +457,40 @@ function verFactura(f){const c=cli(f.cliente),p=S.perfil,t=tot(f),[e]=estadoF(f)
   ${PUEDE_PDF?'<button class="btn" id="pdf">Descargar PDF</button>':''}
   <button class="btn p" id="cob">${f.estado==='cobrada'?'Marcar como pendiente':'Marcar como cobrada'}</button></div>`);
   $('#edit').onclick=()=>docForm('f',f);
-  if($('#pdf'))$('#pdf').onclick=()=>descargarPDF(f);
+  if($('#pdf'))$('#pdf').onclick=()=>descargarPDF((f.rect?'Factura rectificativa ':'Factura ')+f.num+'.pdf');
   if($('#rect'))$('#rect').onclick=()=>rectificar(f);
   if($('#avisar'))$('#avisar').onclick=()=>aviso(f);
   $('#cob').onclick=()=>{f.estado=f.estado==='cobrada'?'pendiente':'cobrada';save();render();toast(f.estado==='cobrada'?'Factura cobrada':'Factura pendiente');verFactura(f)};
   $('#cp').onclick=()=>{const txt=`${f.rect?'Factura rectificativa':'Factura'} ${f.num} (${fmtD(f.fecha)})\nDe: ${p.nombre} – NIF ${p.nif}\nPara: ${c.nombre} – NIF ${c.nif}\n\n${f.lineas.map(l=>`${l.c}: ${l.q} x ${eur(l.p)} (IVA ${l.iva??f.iva}%) = ${eur(l.q*l.p)}`).join('\n')}\n\nBase: ${eur(t.base)}\n${t.rates.map(([r,v])=>`IVA ${r}%: ${eur(v.i)}`).join('\n')}\nRetención ${f.irpf}%: ${eur(-t.irpf)}\nTotal: ${eur(t.total)}\nVence: ${fmtD(f.vence)}`;copiar(txt)};
 }
+function verPres(d){const c=cli(d.cliente),p=S.perfil,t=tot(d),[e,ec]=estadoP[d.estado],val=addDays(d.fecha,30);
+  const fac=S.facturas.find(x=>x.presu===d.id);
+  open(`<div class="dh"><h3>${esc(d.num)}</h3><button class="x" data-close aria-label="Cerrar">×</button></div><div class="db">
+  <div class="paper" id="paper"><div class="top"><div><h4>Presupuesto</h4><div>${esc(d.num)} · ${fmtD(d.fecha)}</div></div><img src="logo.jpg" alt="Oficina de bolsillo"></div>
+  <div class="row"><div><b>${esc(p.nombre)}</b><br>NIF ${esc(p.nif)}<br>${esc(p.direccion)}<br>${esc(p.email)}</div><div style="text-align:right"><b>${esc(c.nombre)}</b><br>NIF ${esc(c.nif)}<br>${esc(c.direccion)}</div></div>
+  <table><thead><tr><th>Concepto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">IVA</th><th class="n">Importe</th></tr></thead><tbody>${d.lineas.map(l=>`<tr><td>${esc(l.c)}</td><td class="n">${esc(l.q)}</td><td class="n">${eur(l.p)}</td><td class="n">${l.iva??d.iva}%</td><td class="n">${eur(l.q*l.p)}</td></tr>`).join('')}</tbody></table>
+  <div class="tt"><span>Base imponible</span><span class="n">${eur(t.base)}</span>${t.rates.map(([r,v])=>`<span>IVA ${r}% sobre ${eur(v.b)}</span><span class="n">${eur(v.i)}</span>`).join('')}${d.irpf?`<span>Retención IRPF ${d.irpf}%</span><span class="n">${eur(-t.irpf)}</span>`:''}<b>Total</b><b class="n">${eur(t.total)}</b></div>
+  ${d.exen&&EXTXT[d.exen]?`<p style="margin-top:14px;color:#40576d;font-size:13px">${EXTXT[d.exen]}</p>`:''}
+  <p style="margin-top:14px;color:#40576d">Presupuesto válido hasta el ${fmtD(val)}. Para aceptarlo, basta con responder confirmándolo.</p></div>
+  ${fac?`<p class="note" style="margin:0">Facturado en ${esc(fac.num)}.</p>`:''}</div>
+  <div class="df"><span class="tag ${ec} left" style="align-self:center">${e}</span>
+  <button class="btn" id="edit">Editar</button>
+  ${d.estado==='pendiente'?'<button class="btn" id="acep">Marcar como aceptado</button>':''}
+  <button class="btn" id="cp">Copiar texto</button>
+  ${PUEDE_PDF?'<button class="btn" id="pdf">Descargar PDF</button>':''}
+  ${d.estado!=='facturado'?'<button class="btn p" id="conv">Convertir en factura</button>':''}</div>`);
+  $('#edit').onclick=()=>docForm('p',d);
+  if($('#acep'))$('#acep').onclick=()=>{d.estado='aceptado';save();render();toast('Presupuesto aceptado');verPres(d)};
+  if($('#pdf'))$('#pdf').onclick=()=>descargarPDF('Presupuesto '+d.num+'.pdf');
+  if($('#conv'))$('#conv').onclick=()=>convertir(d);
+  $('#cp').onclick=()=>copiar(`Presupuesto ${d.num} (${fmtD(d.fecha)})\nDe: ${p.nombre} – NIF ${p.nif}\nPara: ${c.nombre} – NIF ${c.nif}\n\n${d.lineas.map(l=>`${l.c}: ${l.q} x ${eur(l.p)} (IVA ${l.iva??d.iva}%) = ${eur(l.q*l.p)}`).join('\n')}\n\nBase: ${eur(t.base)}\n${t.rates.map(([r,v])=>`IVA ${r}%: ${eur(v.i)}`).join('\n')}\nRetención ${d.irpf}%: ${eur(-t.irpf)}\nTotal: ${eur(t.total)}\nVálido hasta: ${fmtD(val)}`);
+}
+function convertir(p){p.estado='facturado';const f={id:uid(),num:nextNum('F',S.facturas),cliente:p.cliente,fecha:today(),vence:addDays(today(),30),lineas:p.lineas.map(l=>({...l,iva:l.iva??p.iva})),iva:p.iva,irpf:p.irpf,exen:p.exen||'',estado:'pendiente',presu:p.id};S.facturas.push(f);save();render();toast('Presupuesto convertido en '+f.num);verFactura(f)}
 /* PDF: descarga real con html2pdf (fuera de la vista de Claude, que bloquea descargas) */
 const PUEDE_PDF=![...(location.ancestorOrigins||[])].some(o=>/claude\.(ai|com)|claudeusercontent/.test(o));
 let h2p=null;
 function cargarH2P(){return h2p||(h2p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';s.onload=()=>ok(window.html2pdf);s.onerror=()=>{h2p=null;ko()};document.head.appendChild(s)}))}
-async function descargarPDF(f){const b=$('#pdf');b.disabled=true;b.textContent='Preparando PDF…';
-  const nombre=(f.rect?'Factura rectificativa ':'Factura ')+f.num+'.pdf';
+async function descargarPDF(nombre){const b=$('#pdf');b.disabled=true;b.textContent='Preparando PDF…';
   try{const H=await cargarH2P();const el=$('#paper').cloneNode(true);el.style.cssText='width:760px;border-radius:0;padding:40px';
     const w=document.createElement('div');w.style.cssText='position:fixed;left:-10000px;top:0';w.appendChild(el);document.body.appendChild(w);
     await H().set({margin:[10,10,10,10],filename:nombre,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(el).save();
@@ -529,7 +551,7 @@ document.addEventListener('click',e=>{
   const r=t.closest('tr[data-f],tr[data-p],tr[data-g],tr[data-c],tr[data-r],tr[data-s]');
   if(r){const D=r.dataset;
     if(D.f)verFactura(S.facturas.find(x=>x.id===D.f));
-    else if(D.p)docForm('p',S.presupuestos.find(x=>x.id===D.p));
+    else if(D.p)verPres(S.presupuestos.find(x=>x.id===D.p));
     else if(D.r)docForm('r',S.recurrentes.find(x=>x.id===D.r));
     else if(D.g)gastoForm(S.gastos.find(x=>x.id===D.g));
     else if(D.s)servicioForm(S.servicios.find(x=>x.id===D.s));
