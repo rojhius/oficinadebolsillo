@@ -158,12 +158,6 @@ footer button{background:none;border:0;color:var(--sky);cursor:pointer;padding:8
 <dialog id="dlg"></dialog>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <div class="toast" id="toast"></div>
-<footer>
-  <span>Las cifras de impuestos son una estimación orientativa; confírmalas con tu gestoría.</span>
-  <span>Tus datos se guardan en este navegador.</span>
-  <button id="reset">Empezar de cero</button>
-  <button id="ejemplo">Cargar datos de ejemplo</button>
-</footer>
 
 <script>
 {
