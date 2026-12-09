@@ -148,6 +148,7 @@ textarea{min-height:170px;line-height:1.5}
 .paper .tt{margin-left:auto;width:min(300px,100%);display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin-top:14px}
 .paper .tt b{font-size:18px;color:#12203a}
 .paper .rect{background:#fff3ea;border-left:3px solid #fd7416;padding:8px 12px;margin-top:12px}
+@media print{body.imprimir>*:not(dialog){display:none!important}body.imprimir dialog{position:static;border:0;max-height:none;width:auto;background:#fff}body.imprimir dialog .dh,body.imprimir dialog .df,body.imprimir dialog .note{display:none}body.imprimir .db{padding:0}body.imprimir .paper{border-radius:0}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;transition:.25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
@@ -440,7 +441,7 @@ function rectificar(f){const d={num:nextNum('R',S.facturas),rect:f.num,motivo:''
 function verFactura(f){const c=cli(f.cliente),p=S.perfil,t=tot(f),[e]=estadoF(f);
   const yaRect=S.facturas.filter(x=>x.rect===f.num);
   open(`<div class="dh"><h3>${esc(f.num)}</h3><button class="x" data-close aria-label="Cerrar">×</button></div><div class="db">
-  <div class="paper"><div class="top"><div><h4>${f.rect?'Factura rectificativa':'Factura'}</h4><div>${esc(f.num)} · ${fmtD(f.fecha)}</div></div><img src="logo.jpg" alt="Oficina de bolsillo"></div>
+  <div class="paper" id="paper"><div class="top"><div><h4>${f.rect?'Factura rectificativa':'Factura'}</h4><div>${esc(f.num)} · ${fmtD(f.fecha)}</div></div><img src="logo.jpg" alt="Oficina de bolsillo"></div>
   ${f.rect?`<div class="rect">Rectifica la factura ${esc(f.rect)}. Motivo: ${esc(f.motivo)}</div>`:''}
   <div class="row"><div><b>${esc(p.nombre)}</b><br>NIF ${esc(p.nif)}<br>${esc(p.direccion)}<br>${esc(p.email)}</div><div style="text-align:right"><b>${esc(c.nombre)}</b><br>NIF ${esc(c.nif)}<br>${esc(c.direccion)}</div></div>
   <table><thead><tr><th>Concepto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">IVA</th><th class="n">Importe</th></tr></thead><tbody>${f.lineas.map(l=>`<tr><td>${esc(l.c)}</td><td class="n">${esc(l.q)}</td><td class="n">${eur(l.p)}</td><td class="n">${l.iva??f.iva}%</td><td class="n">${eur(l.q*l.p)}</td></tr>`).join('')}</tbody></table>
@@ -453,13 +454,27 @@ function verFactura(f){const c=cli(f.cliente),p=S.perfil,t=tot(f),[e]=estadoF(f)
   ${f.rect?'':'<button class="btn" id="rect">Rectificar</button>'}
   ${f.estado!=='cobrada'&&!f.rect?'<button class="btn" id="avisar">Recordar el pago</button>':''}
   <button class="btn" id="cp">Copiar texto</button>
+  ${PUEDE_PDF?'<button class="btn" id="pdf">Descargar PDF</button>':''}
   <button class="btn p" id="cob">${f.estado==='cobrada'?'Marcar como pendiente':'Marcar como cobrada'}</button></div>`);
   $('#edit').onclick=()=>docForm('f',f);
+  if($('#pdf'))$('#pdf').onclick=()=>descargarPDF(f);
   if($('#rect'))$('#rect').onclick=()=>rectificar(f);
   if($('#avisar'))$('#avisar').onclick=()=>aviso(f);
   $('#cob').onclick=()=>{f.estado=f.estado==='cobrada'?'pendiente':'cobrada';save();render();toast(f.estado==='cobrada'?'Factura cobrada':'Factura pendiente');verFactura(f)};
   $('#cp').onclick=()=>{const txt=`${f.rect?'Factura rectificativa':'Factura'} ${f.num} (${fmtD(f.fecha)})\nDe: ${p.nombre} – NIF ${p.nif}\nPara: ${c.nombre} – NIF ${c.nif}\n\n${f.lineas.map(l=>`${l.c}: ${l.q} x ${eur(l.p)} (IVA ${l.iva??f.iva}%) = ${eur(l.q*l.p)}`).join('\n')}\n\nBase: ${eur(t.base)}\n${t.rates.map(([r,v])=>`IVA ${r}%: ${eur(v.i)}`).join('\n')}\nRetención ${f.irpf}%: ${eur(-t.irpf)}\nTotal: ${eur(t.total)}\nVence: ${fmtD(f.vence)}`;copiar(txt)};
 }
+/* PDF: descarga real con html2pdf (fuera de la vista de Claude, que bloquea descargas) */
+const PUEDE_PDF=![...(location.ancestorOrigins||[])].some(o=>/claude\.(ai|com)|claudeusercontent/.test(o));
+let h2p=null;
+function cargarH2P(){return h2p||(h2p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';s.onload=()=>ok(window.html2pdf);s.onerror=()=>{h2p=null;ko()};document.head.appendChild(s)}))}
+async function descargarPDF(f){const b=$('#pdf');b.disabled=true;b.textContent='Preparando PDF…';
+  const nombre=(f.rect?'Factura rectificativa ':'Factura ')+f.num+'.pdf';
+  try{const H=await cargarH2P();const el=$('#paper').cloneNode(true);el.style.cssText='width:760px;border-radius:0;padding:40px';
+    const w=document.createElement('div');w.style.cssText='position:fixed;left:-10000px;top:0';w.appendChild(el);document.body.appendChild(w);
+    await H().set({margin:[10,10,10,10],filename:nombre,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(el).save();
+    w.remove();toast('PDF descargado')}
+  catch(e){try{document.body.classList.add('imprimir');window.print()}finally{document.body.classList.remove('imprimir')}}
+  b.disabled=false;b.textContent='Descargar PDF'}
 function aviso(f){const c=cli(f.cliente),p=S.perfil,t=tot(f),venc=f.vence<today();
   const tonos={amable:`Hola, ${c.nombre}:\n\nTe escribo por la factura ${f.num}, de ${eur(t.total)}, ${venc?'que venció el '+fmtD(f.vence):'que vence el '+fmtD(f.vence)}. ${venc?'Según mis registros, todavía está pendiente de pago.':'Te la recuerdo por si se ha quedado traspapelada.'}\n\n${p.iban?'Puedes hacer la transferencia a '+p.iban+'.\n\n':''}¿Me confirmas cuándo podrás abonarla? Si ya la has pagado, olvida este mensaje.\n\nMuchas gracias,\n${p.nombre}`,
     firme:`Hola, ${c.nombre}:\n\nLa factura ${f.num}, de ${eur(t.total)}, venció el ${fmtD(f.vence)} y sigue pendiente de pago${venc?' desde hace '+diffDays(f.vence,today())+' días':''}.\n\nTe pido que la abones en los próximos 7 días${p.iban?' mediante transferencia a '+p.iban:''}. Si hay algún problema con la factura, dímelo y lo vemos.\n\nUn saludo,\n${p.nombre}`};
