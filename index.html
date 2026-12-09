@@ -275,8 +275,9 @@ function trimestres(){
 const VIEWS={resumen:'Resumen',facturas:'Facturas',presupuestos:'Presupuestos',gastos:'Gastos',clientes:'Clientes',servicios:'Servicios',impuestos:'Impuestos',perfil:'Mis datos'};
 let view='resumen',q='';
 function nav(){$('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${v}</a>`).join('')}
-function route(){const h=location.hash.slice(1);let seen=false;try{seen=localStorage.getItem(KEYP)==='1'}catch(e){}
-  view=VIEWS[h]||h==='inicio'?h:(seen?'resumen':'inicio');q='';document.body.classList.toggle('inicio',view==='inicio');nav();render();scrollTo(0,0)}
+let primera=true;
+function route(){const h=location.hash.slice(1);
+  view=primera?'inicio':(VIEWS[h]||h==='inicio'?h:'resumen');primera=false;q='';document.body.classList.toggle('inicio',view==='inicio');nav();render();scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 
 function vInicio(){return `<section class="portada">
@@ -564,7 +565,7 @@ document.addEventListener('click',e=>{
   else if(id==='addG')gastoForm({fecha:today(),cat:CATS[0],iva:21,base:''});
   else if(id==='addC')clienteForm({});
   else if(id==='addS')servicioForm({nombre:'',precio:'',iva:+S.perfil.iva});
-  else if(id==='entrar'){try{localStorage.setItem(KEYP,'1')}catch(e){}location.hash='resumen'}
+  else if(id==='entrar'){if(location.hash==='#resumen')route();else location.hash='resumen'}
   else if(id==='csv'){const T=trimestres();copiar('Trimestre;Ingresos;Gastos;Cuota autónomos;IVA repercutido;IVA soportado;Modelo 303;Modelo 130\n'+T.map(t=>[t.q+1+'T '+yr(),t.ing,t.gas-t.cuota,t.cuota,t.ivaR,t.ivaS,t.m303,t.m130].map(v=>typeof v==='number'?v.toFixed(2).replace('.',','):v).join(';')).join('\n'))}
   else if(id==='reset')confirmBorrar('todos los datos y empezar de cero',()=>{S=vacio()});
   else if(id==='ejemplo'){S=ejemplo();save();render();toast('Datos de ejemplo cargados')}
