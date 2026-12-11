@@ -2,11 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1b31">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Oficina">
 <title>Oficina de bolsillo</title>
 <meta name="claude:search" content="Oficina de bolsillo es una app de gestión para autónomos: clientes, servicios guardados, presupuestos que se convierten en facturas, facturas recurrentes y rectificativas, gastos, cuota de autónomos, avisos de cobro y un panel que estima cuánto apartar para el IVA y el IRPF cada trimestre, con los plazos de Hacienda. Tiene un fondo azul marino con acentos verde turquesa y naranja, y un icono de un móvil con carpetas y una factura. Es parecida a programas de facturación como Holded o Quipu.">
 <link rel="icon" href="favicon.png">
-<link rel="apple-touch-icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -27,11 +33,14 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 </head>
 <body>
 <style>
-header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding:18px max(5vw,16px) 0;max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding:max(18px,env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 0 max(5vw,16px,env(safe-area-inset-left));max-width:1240px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto;color:inherit;text-decoration:none}
 .brand img{width:48px;height:48px;flex:none;border-radius:12px}
 .brand b{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em}
 .brand span{display:block;font-size:14px;color:var(--mute)}
+.fsb{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;display:inline-grid;place-items:center;color:var(--ink)}.fsb svg{width:20px;height:20px}.fsb[hidden]{display:none}
+body.inicio header .fsb{display:inline-grid}
+main{padding-bottom:max(64px,env(safe-area-inset-bottom))!important}
 .brand div{text-align:center}
 nav{display:flex;gap:4px;overflow-x:auto;width:100%;border-bottom:1px solid var(--line);scrollbar-width:none}
 nav a{flex:none;padding:12px 14px;color:var(--mute);text-decoration:none;font-weight:500;border-bottom:3px solid transparent;min-height:44px}
@@ -46,6 +55,7 @@ body.inicio header .btn,body.inicio nav{display:none}
 <header>
   <a class="brand" href="#inicio" title="Ir a la portada"><img src="icono.png" alt=""><div><b>Oficina de bolsillo</b><span>para el autónomo</span></div></a>
   <button class="btn p" id="nuevaFactura">Nueva factura</button>
+  <button class="fsb" id="fs" type="button" title="Pantalla completa" aria-label="Pantalla completa" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fsi" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <nav id="nav" aria-label="Secciones"></nav>
 </header>
 
@@ -559,12 +569,25 @@ document.addEventListener('click',e=>{
   else if(id==='addG')gastoForm({fecha:today(),cat:CATS[0],iva:21,base:''});
   else if(id==='addC')clienteForm({});
   else if(id==='addS')servicioForm({nombre:'',precio:'',iva:+S.perfil.iva});
-  else if(id==='entrar'){if(location.hash==='#resumen')route();else location.hash='resumen'}
+  else if(id==='entrar'){pantallaCompleta(true);if(location.hash==='#resumen')route();else location.hash='resumen'}
+  else if(id==='fs')pantallaCompleta(!enFS())
   else if(id==='csv'){const T=trimestres();copiar('Trimestre;Ingresos;Gastos;Cuota autónomos;IVA repercutido;IVA soportado;Modelo 303;Modelo 130\n'+T.map(t=>[t.q+1+'T '+yr(),t.ing,t.gas-t.cuota,t.cuota,t.ivaR,t.ivaS,t.m303,t.m130].map(v=>typeof v==='number'?v.toFixed(2).replace('.',','):v).join(';')).join('\n'))}
   else if(id==='reset')confirmBorrar('todos los datos y empezar de cero',()=>{S=vacio()});
   else if(id==='ejemplo'){S=ejemplo();save();render();toast('Datos de ejemplo cargados')}
 });
 document.addEventListener('submit',e=>{if(e.target.id==='fPerfil'){e.preventDefault();const f=e.target;S.perfil={nombre:f.nombre.value.trim(),nif:f.nif.value.trim().toUpperCase(),direccion:f.direccion.value.trim(),email:f.email.value.trim(),iban:f.iban.value.trim(),iva:+f.iva.value,irpf:+f.irpf.value,cuota:+f.cuota.value||0};save();toast('Datos guardados')}});
+/* Pantalla completa: se activa al entrar y con el botón de la cabecera */
+const DE=document.documentElement;
+const enFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const puedeFS=!!(DE.requestFullscreen||DE.webkitRequestFullscreen)&&(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+function pantallaCompleta(on){try{let p;
+  if(on&&!enFS())p=DE.requestFullscreen?DE.requestFullscreen({navigationUI:'hide'}):DE.webkitRequestFullscreen();
+  else if(!on&&enFS())p=document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen();
+  if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function iconoFS(){const f=enFS();$('#fsi').setAttribute('d',f?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');const b=$('#fs');b.title=b.ariaLabel=f?'Salir de pantalla completa':'Pantalla completa'}
+const instalada=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(puedeFS&&!instalada)$('#fs').hidden=false;
+document.addEventListener('fullscreenchange',iconoFS);document.addEventListener('webkitfullscreenchange',iconoFS);
 genRec();route();
 }
 </script>

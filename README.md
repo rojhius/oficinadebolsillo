@@ -5,6 +5,7 @@ App web de gestión para autónomos: facturas, presupuestos, gastos, cobros e im
 ## Qué hace
 
 - **Portada** de bienvenida con el logo y lo que ofrece la app.
+- **Pantalla completa**: se activa al entrar desde la portada y con el botón de la cabecera. Instalada en el móvil ("Añadir a pantalla de inicio") se abre sin barras del navegador.
 - **Facturas y presupuestos**: varios tipos de IVA por concepto (21, 10, 4 y 0 %), retención de IRPF y menciones de exención (art. 20) o no sujeción (art. 7). Un presupuesto pasa a factura con un clic.
 - **Facturas recurrentes**: se generan solas cada mes, trimestre, semestre o año.
 - **Facturas rectificativas** (serie R) con su motivo.
