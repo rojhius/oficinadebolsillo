@@ -30,3 +30,10 @@ button,select{font:750 .86rem Roboto,Arial,sans-serif;min-height:44px;background
 @media(max-width:640px){.review-split{grid-template-columns:1fr}.review-split .paper-stage{max-height:47vh}.review-split .sheet{order:0}.review-split .source{order:1}.review-field{grid-template-columns:minmax(0,1fr)}.review-field .field-tools{justify-content:start}}
 
 .brand img{width:44px;height:44px;border-radius:10px;display:block}.backoffice{color:inherit;text-underline-offset:.2em;font-weight:600;white-space:nowrap}
+
+/* El contenedor de Oficina conserva su cabecera y el estudio comparte su desplazamiento. */
+.en-oficina body{min-height:0;display:block;padding:18px 22px 24px}
+.en-oficina body>header,.en-oficina body>footer{display:none}
+.en-oficina #main.shell{width:100%;margin:0}
+.en-oficina .toolnav{margin-top:0}
+@media(max-width:600px){.en-oficina body{padding:14px 12px 19px}}

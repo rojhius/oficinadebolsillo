@@ -99,6 +99,15 @@ main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 6
 @media(max-width:520px){.kpis{grid-template-columns:minmax(0,1fr)}.aviso .dias{margin-left:0}}
 </style>
 <main id="app"></main>
+<main id="estudio-panel" hidden aria-label="Estudio de fichas">
+  <iframe id="estudio-frame" title="Estudio de fichas"></iframe>
+</main>
+<style>
+#estudio-panel{width:min(1240px,100%);margin:0 auto;padding:24px max(5vw,16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(5vw,16px,env(safe-area-inset-left))}
+#estudio-frame{display:block;width:100%;height:650px;border:0;border-radius:20px;background:#f4f1f8}
+#estudio-panel[hidden],#app[hidden]{display:none}
+@media(max-width:680px){#estudio-panel{padding-top:16px;padding-right:12px;padding-left:12px}#estudio-frame{border-radius:14px}}
+</style>
 
 <style>
 .sec{margin-top:36px}
@@ -276,12 +285,12 @@ function trimestres(){
   });
 }
 
-const VIEWS={resumen:'Resumen',facturas:'Facturas',presupuestos:'Presupuestos',gastos:'Gastos',clientes:'Clientes',servicios:'Servicios',impuestos:'Impuestos',perfil:'Mis datos'};
+const VIEWS={resumen:'Resumen',estudio:'Estudio de fichas',facturas:'Facturas',presupuestos:'Presupuestos',gastos:'Gastos',clientes:'Clientes',servicios:'Servicios',impuestos:'Impuestos',perfil:'Mis datos'};
 let view='resumen',q='';
-function nav(){$('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${v}</a>`).join('')+'<a href="./estudio-de-fichas/index.html">Estudio de fichas</a>'}
+function nav(){$('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${v}</a>`).join('')}
 let primera=true;
 function route(){const h=location.hash.slice(1);
-  view=primera?'inicio':(VIEWS[h]||h==='inicio'?h:'resumen');primera=false;q='';document.body.classList.toggle('inicio',view==='inicio');nav();render();scrollTo(0,0)}
+  view=primera&&h!=='estudio'?'inicio':(Object.hasOwn(VIEWS,h)||h==='inicio'?h:'resumen');primera=false;q='';document.body.classList.toggle('inicio',view==='inicio');nav();render();scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 
 function vInicio(){return `<section class="portada">
@@ -293,7 +302,7 @@ function vInicio(){return `<section class="portada">
    <li><b>Facturas recurrentes</b><span>Las cuotas fijas se facturan solas cada mes o trimestre.</span></li>
    <li><b>Cobros bajo control</b><span>Ves lo pendiente y preparas el recordatorio al cliente.</span></li>
    <li><b>Impuestos claros</b><span>IVA, IRPF, cuota de autónomos y los plazos del 303 y el 130.</span></li></ul>
-  <button class="btn p" id="entrar" style="min-height:52px;padding:0 28px;font-size:17px">Entrar en mi oficina</button> <a class="btn" href="./estudio-de-fichas/index.html">Estudio de fichas</a></div></section>`}
+  <button class="btn p" id="entrar" style="min-height:52px;padding:0 28px;font-size:17px">Entrar en mi oficina</button> <a class="btn" href="#estudio">Estudio de fichas</a></div></section>`}
 
 function vResumen(){
   const T=trimestres(),cq=qOf(today()),t=T[cq],y=+yr(),P=plazo();
@@ -373,7 +382,29 @@ function vPerfil(){const p=S.perfil;
   <p class="note" style="margin:0">La cuota a la Seguridad Social es gasto deducible: se resta en el IRPF y en tu beneficio.</p>
   <div><button class="btn p">Guardar mis datos</button></div></form>`}
 
+function openStudio(){
+  const frame=$('#estudio-frame');
+  if(frame.hasAttribute('src'))return;
+  frame.addEventListener('load',()=>{
+    const page=frame.contentDocument;
+    if(!page?.body)return;
+    page.documentElement.classList.add('en-oficina');
+    const sync=()=>{
+      if($('#estudio-panel').hidden)return;
+      const size=Math.ceil(page.body.getBoundingClientRect().height);
+      if(size>0&&frame.style.height!==size+'px')frame.style.height=size+'px';
+    };
+    const observer=new ResizeObserver(sync);
+    observer.observe(page.body);
+    sync();
+  },{once:true});
+  frame.src='./estudio-de-fichas/index.html?v=integrado1';
+}
 function render(){
+  const estudio=view==='estudio';
+  $('#app').hidden=estudio;
+  $('#estudio-panel').hidden=!estudio;
+  if(estudio){openStudio();return;}
   const R={inicio:vInicio,resumen:vResumen,facturas:vFacturas,presupuestos:vPres,gastos:vGastos,clientes:vClientes,servicios:vServicios,impuestos:vImp,perfil:vPerfil};
   $('#app').innerHTML=R[view]();
   const qi=$('#q');if(qi){qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)}}
