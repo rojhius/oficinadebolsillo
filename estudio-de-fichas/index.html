@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; script-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"><link rel="icon" href="../favicon.png"><title>Estudio de fichas · Oficina de bolsillo</title><link rel="stylesheet" href="style.css?v=6"><script defer src="vendor/jspdf.umd.min.js"></script><script type="module" src="app.js?v=6"></script></head>
+<body><a class="skip" href="#main">Saltar al contenido</a>
+<header><div class="shell mast"><a class="brand" href="../" aria-label="Oficina de bolsillo, inicio"><img src="../icono.png" alt=""><span>Oficina de bolsillo<small>para el autónomo</small></span></a><a class="backoffice" href="../">Volver a mi oficina</a></div></header>
+<main id="main" class="shell">
+<nav class="toolnav" aria-label="Herramientas del estudio"><button type="button" id="mode-fiches" aria-pressed="true" aria-controls="fiches-mode">Crear fichas</button><button type="button" id="mode-compare" aria-pressed="false" aria-controls="compare-mode">Comparar catálogos</button></nav>
+<div id="fiches-mode"><section class="hero"><div><p class="eyebrow"><span>01</span> ESTUDIO DE FICHAS</p><h1>Del catálogo<br><em>a la ficha.</em></h1><p class="intro">Revisa un catálogo de proveedor y convierte sus productos en fichas listas para compartir.</p></div>
+<div class="upload" id="drop"><p class="micro">EMPIEZA AQUÍ</p><h2>Un PDF, varias fichas</h2><p>Usa el catálogo de muestra o abre un PDF con texto seleccionable. Los archivos se leen en tu navegador.</p><div class="actions"><button id="sample" class="primary" type="button">Probar catálogo</button><button id="upload" type="button">Abrir PDF</button><input id="file" type="file" accept=".pdf,application/pdf" hidden></div><div class="profile-picker"><label for="provider">Formato del proveedor</label><div><select id="provider"><option value="">Detectar campos automáticamente</option></select><button id="manage-profile" class="small" type="button" hidden>Gestionar</button></div><p id="provider-note" hidden></p></div>
+<a class="quiet" href="catalogo-taller-norte.pdf" download>Descargar catálogo de muestra ↓</a>
+<button id="sample-grid" class="secondary-demo" type="button">Probar cuadrícula de 6 productos →</button>
+<button id="sample-again" class="secondary-demo" type="button" hidden>Probar segundo catálogo con este formato →</button></div>
+</section>
+<div id="status" role="status" aria-live="polite"></div>
+<section id="workspace" hidden aria-label="Mesa de revisión">
+<div class="bar"><div><p class="micro">02 / MESA DE REVISIÓN</p><h2>Comprueba el resultado</h2><p id="file-name"></p></div><div class="actions stack"><div class="pick"><label for="template">Acabado PDF</label><select id="template"><option value="editorial">Editorial</option><option value="technical">Técnico</option></select></div><button id="export" class="primary" type="button">Descargar lote PDF</button><button id="export-id" type="button">Preparar para InDesign</button></div></div>
+<div class="learning"><div><p class="micro">FORMATOS DE PROVEEDOR</p><p>Marca dónde están los datos una vez y reutiliza esas posiciones en el siguiente PDF.</p></div><button id="teach" type="button">Enseñar formato</button></div>
+<div class="trainer" id="training" hidden aria-labelledby="trainer-title"><div class="trainer-top"><div><p class="micro">NUEVO FORMATO</p><h3 id="trainer-title">¿Dónde coloca los datos?</h3></div><button type="button" id="cancel-teach">Cancelar</button></div>
+<p id="training-hint">Trabaja con una página que tenga un producto completo. Marca el valor, no el título del campo.</p>
+<div class="trainer-line"><div><label for="supplier-name">Nombre del proveedor</label><input id="supplier-name" maxlength="60" placeholder="Ej. Taller Norte"></div><button id="suggest" type="button">Usar las posiciones detectadas</button></div>
+<div class="zone-list" id="zones" aria-label="Campos de la plantilla"></div>
+<div class="grid-settings">
+<label class="grid-toggle"><input id="multi-grid" type="checkbox"> Varios productos por página</label>
+<div id="grid-settings" hidden>
+<p>Marca los campos de la primera tarjeta, la de arriba a la izquierda. Después, marca solo la referencia de la tarjeta de al lado y de la de debajo para medir la separación.</p>
+<div class="grid-ranges"><label for="grid-cols">Columnas<input id="grid-cols" type="number" min="1" max="6" value="2"></label><label for="grid-rows">Filas<input id="grid-rows" type="number" min="1" max="10" value="3"></label></div>
+<div class="actions"><button id="grid-x" class="small" type="button" aria-pressed="false">Marcar referencia de al lado</button><button id="grid-y" class="small" type="button" aria-pressed="false">Marcar referencia de debajo</button><button id="grid-preview" class="small" type="button">Comprobar la cuadrícula</button></div>
+<p id="grid-status"></p></div></div><div class="trainer-line"><p id="zone-state" role="status">Referencia y producto son obligatorios.</p><button class="primary" type="button" id="save-profile" disabled>Guardar formato</button></div></div>
+
+<div class="products" id="products" aria-label="Productos extraídos"></div>
+<div class="desk">
+<section class="panel source" aria-labelledby="origin-title"><div class="panelhead"><div><p class="micro">ORIGINAL</p><h3 id="origin-title">Catálogo del proveedor</h3></div><div class="page-nav"><button id="prev" class="small" type="button" aria-label="Página anterior">‹</button><span class="badge" id="page-label"></span><button id="next" class="small" type="button" aria-label="Página siguiente">›</button></div></div><div class="paper-stage"><div id="paper"><canvas id="page-canvas" aria-label="Página del catálogo"></canvas><div id="grid-markers" aria-hidden="true"></div><div id="highlight" hidden></div></div></div><div class="sourcefoot"><p id="origin-tip">Pulsa «Ver origen» junto a un dato para localizarlo.</p><button id="crop" class="small" type="button" aria-pressed="false">Recortar imagen</button></div></section>
+<section class="panel sheet" aria-labelledby="sheet-title"><div class="panelhead"><div><p class="micro">RESULTADO EDITABLE</p><h3 id="sheet-title">Ficha de producto</h3></div><span id="quality" class="badge"></span></div><div id="editor"></div><div class="file-actions"><button id="single" type="button">Descargar esta ficha</button><button id="single-id" type="button">Esta ficha para InDesign</button></div></section>
+</div>
+<p class="notice">Las fichas no sustituyen documentación oficial del fabricante. Revisa los datos antes de compartirlas. No se guardan al cerrar la página.</p>
+</section></div>
+<section id="compare-mode" hidden aria-label="Comparador y mesa editorial">
+<div id="compare-home"><div class="comparison-header"><div><p class="eyebrow"><span>02</span> COMPARADOR DE CATÁLOGOS</p><h1 id="compare-title">¿Qué ha cambiado?</h1><p>Compara dos ediciones del mismo proveedor. Mira qué productos aparecen, cuáles cambian y cuáles ya no se detectan.</p></div><button id="compare-demo" class="primary" type="button">Probar con dos catálogos</button></div>
+<div class="compare-inputs">
+<div class="pdfpick"><strong id="older-label">1. Catálogo anterior</strong><input type="file" id="older-pdf" accept=".pdf,application/pdf" aria-labelledby="older-label"><a href="catalogo-cuadricula.pdf" download>Descargar ejemplo anterior ↓</a></div>
+<div class="pdfpick"><strong id="newer-label">2. Catálogo nuevo</strong><input type="file" id="newer-pdf" accept=".pdf,application/pdf" aria-labelledby="newer-label"><a href="catalogo-comparador-nuevo.pdf" download>Descargar ejemplo nuevo ↓</a></div>
+</div>
+<div class="compare-actions"><div class="pick"><label for="compare-profile">Formato del proveedor</label><select id="compare-profile"><option value="">Detectar campos automáticamente</option></select></div><button id="compare-run" class="primary" type="button" disabled>Comparar los dos PDF</button></div>
+<p class="compare-help">Usa dos PDF con texto seleccionable del mismo proveedor. Para una cuadrícula, elige el formato guardado.</p>
+<div id="compare-status" role="status" aria-live="polite"></div>
+<div id="compare-results" hidden>
+<div class="result-head"><div><p class="micro">RESULTADO DE LA COMPARACIÓN</p><h2>Cambios por referencia</h2><p id="compare-files"></p></div><div class="actions"><button id="compare-export" class="primary" type="button">Descargar seleccionadas</button><button id="compare-indesign" type="button">Preparar para InDesign</button><button id="review-open" type="button" class="review-entry">Abrir mesa de revisión</button></div></div>
+<p class="compare-help" id="compare-warnings"></p>
+<div id="compare-tabs" class="compare-tabs" aria-label="Filtrar por resultado"></div>
+<div id="compare-list" class="compare-list"></div>
+<p class="compare-help">Se comparan los datos de las fichas, no las diferencias visuales de las fotos. «No aparece» no equivale a producto descatalogado.</p>
+</div></div>
+<section id="editorial-desk" class="editorial-desk" hidden aria-labelledby="review-title">
+<div class="review-head"><div class="review-top"><button id="review-close" type="button">← Volver a la comparación</button><span class="badge">REVISIÓN EDITORIAL</span></div>
+<div class="review-intro"><div><h1 id="review-title" tabindex="-1">Mesa de revisión</h1><p id="review-catalog"></p></div><div class="actions"><button id="review-indesign" class="primary" type="button" disabled>Exportar aprobadas a InDesign</button><button id="review-pdf" type="button" disabled>PDF de aprobadas</button></div></div>
+<div class="review-progress"><progress id="review-progress" max="1" value="0" aria-label="Fichas aprobadas"></progress><p id="review-count"></p></div></div>
+<div id="review-queue" aria-label="Cola de revisión" class="review-queue"></div>
+<div class="review-split">
+<section class="panel source" aria-labelledby="review-origin-title"><div class="panelhead"><div><p class="micro">ORIGEN</p><h3 id="review-origin-title">Catálogo nuevo</h3></div><span class="badge" id="review-page"></span></div>
+<div class="paper-stage"><div id="review-paper"><canvas id="review-canvas" aria-label="Página del catálogo nuevo"></canvas><div id="review-marker" hidden aria-hidden="true"></div></div></div><p class="review-origin-msg" id="review-origin-msg"></p>
+</section>
+<section class="panel sheet" aria-labelledby="review-sheet-title"><div class="panelhead"><div><p class="micro">FICHA FINAL</p><h3 id="review-sheet-title">Corrige o aprueba</h3></div><span class="badge" id="review-item-status"></span></div>
+<div id="review-form"></div><div class="review-foot"><div class="actions"><button type="button" id="review-pending">Dejar pendiente</button><button type="button" class="primary" id="review-approve">Aprobar y pasar a la siguiente</button></div><p id="review-block"></p></div>
+</section></div>
+<div id="review-status" role="status" aria-live="polite"></div><p class="notice">Las correcciones y aprobaciones duran mientras mantengas esta página abierta. No se envían los PDF a ningún servidor.</p>
+</section></section>
+</main><dialog id="manage-dialog" aria-labelledby="manage-title"><form method="dialog"><h3 id="manage-title">Gestionar formato</h3><p id="manage-name"></p><p>Al eliminarlo solo se borra el formato guardado en este navegador. Tus PDF no se modifican.</p><div class="actions"><button value="close">Cerrar</button><button type="button" id="remove-profile">Eliminar formato</button></div></form></dialog><footer><div class="shell"><span>Oficina de bolsillo · Estudio de fichas</span><span>Tus PDF no se suben a ningún servidor</span></div></footer>
+</body></html>
