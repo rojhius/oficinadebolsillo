@@ -264,10 +264,10 @@ function genRec(){let n=0;const hoy=today();
   if(n){save();setTimeout(()=>toast(n===1?'Se ha generado 1 factura recurrente':'Se han generado '+n+' facturas recurrentes'),400)}}
 
 /* Plazos de Hacienda (303 y 130) */
-function plazo(){const y=+yr(),h=today();
+function plazo(h=today()){const y=+h.slice(0,4);
   const L=[[4,y-1,y+'-01-01',y+'-01-30'],[1,y,y+'-04-01',y+'-04-20'],[2,y,y+'-07-01',y+'-07-20'],[3,y,y+'-10-01',y+'-10-20'],[4,y,(y+1)+'-01-01',(y+1)+'-01-30']];
   const p=L.find(x=>x[3]>=h);const abierto=h>=p[2];
-  return{q:p[0],y:p[1],ini:p[2],fin:p[3],abierto,dias:diffDays(h,abierto?p[3]:p[2])}}
+  return{q:p[0],y:p[1],ini:p[2],fin:p[3],abierto,dias:diffDays(h,p[3])}}
 function plazoTxt(q){return q===4?'del 1 al 30 de enero':'del 1 al 20 de '+['abril','julio','octubre'][q-1]}
 
 function cuotaMeses(q){const y=yr(),hoy=new Date();let n=0;for(let m=q*3;m<q*3+3;m++){if(+y<hoy.getFullYear()||m<=hoy.getMonth())n++}return n}
@@ -317,7 +317,7 @@ function vResumen(){
   const mx=Math.max(1,...meses.map(x=>Math.max(x.i,x.g)));
   return `<div class="aviso"><div><b>${P.abierto?`Plazo abierto: presenta el 303 y el 130 del ${P.q}T ${P.y}`:`Próximo plazo: 303 y 130 del ${P.q}T ${P.y}`}</b><br>
     <span>${P.abierto?'Tienes hasta el '+fmtL(P.fin)+'.':'Se presentan '+plazoTxt(P.q)+'.'} ${P.y==y?'Te tocaría pagar unos '+eur0(T[P.q-1].aparta)+'.':''}</span></div>
-    <div class="dias">${P.dias===0?'Hoy':P.dias===1?'1 día':P.dias+' días'}</div></div>
+    <div class="dias" title="Días hasta el vencimiento">${P.dias===0?'Hoy':P.dias===1?'1 día':P.dias+' días'}</div></div>
   <section class="hero">
     <div class="big"><small>Este trimestre (${cq+1}T ${y}), aparta para Hacienda</small>
       <div class="fig1">${eur0(t.aparta)}</div>
@@ -364,7 +364,7 @@ function vServicios(){const l=S.servicios.filter(s=>match(s.nombre));
   return head('Servicios','Nuevo servicio','addS')+`<p class="note" style="margin:-4px 0 14px">Lo que vendes, con su precio. Al hacer una factura o un presupuesto, lo añades en dos clics.</p>`+(l.length?`<table class="stack"><thead><tr><th>Servicio</th><th class="n">Precio</th><th class="n">IVA</th><th class="n">Veces facturado</th></tr></thead><tbody>${l.map(s=>`<tr data-s="${esc(s.id)}"><td>${esc(s.nombre)}</td><td class="n">${eur(+s.precio)}</td><td class="n">${s.iva}%</td><td class="n">${S.facturas.filter(f=>f.lineas.some(x=>x.c===s.nombre)).length}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">Guarda tus servicios habituales para no escribirlos cada vez.</div>`)}
 function vImp(){const T=trimestres(),cq=qOf(today()),y=yr(),P=plazo();
   return `<div class="sech"><h2>Impuestos ${y}</h2><button class="btn" id="csv">Copiar resumen para la gestoría</button></div>
-  <div class="aviso"><div><b>${P.abierto?'Plazo abierto':'Próximo plazo'}: 303 y 130 del ${P.q}T ${P.y}</b><br><span>Se presentan ${plazoTxt(P.q)}${P.q===4?' del año siguiente':''}.</span></div><div class="dias">${P.dias===0?'Hoy':P.dias+' días'}</div></div>
+  <div class="aviso"><div><b>${P.abierto?'Plazo abierto':'Próximo plazo'}: 303 y 130 del ${P.q}T ${P.y}</b><br><span>Se presentan ${plazoTxt(P.q)}${P.q===4?' del año siguiente':''}.</span></div><div class="dias" title="Días hasta el vencimiento">${P.dias===0?'Hoy':P.dias===1?'1 día':P.dias+' días'}</div></div>
   <div class="quarters">${T.map(t=>`<div class="q ${t.q===cq?'now':''}"><h3>${t.q+1}º trimestre${t.q===cq?' · ahora':''}</h3><dl>
    <dt>Ingresos (base)</dt><dd class="n">${eur(t.ing)}</dd><dt>Gastos (base)</dt><dd class="n">${eur(t.gas-t.cuota)}</dd><dt>Cuota autónomos</dt><dd class="n">${eur(t.cuota)}</dd>
    <dt>IVA repercutido</dt><dd class="n">${eur(t.ivaR)}</dd><dt>IVA soportado</dt><dd class="n">${eur(t.ivaS)}</dd>
