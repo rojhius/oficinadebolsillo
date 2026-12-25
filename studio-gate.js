@@ -1,0 +1,2 @@
+/* Integrated studio: only the two local example roles, or a native hidden bridge. */
+(()=>{const q=new URLSearchParams(location.search);let r='';try{r=sessionStorage.getItem('office-pocket-role-v1')||''}catch{}const bridge=q.get('bridge')==='1'&&window.parent!==window;if(['admin','collaborator'].includes(r)||bridge)return;document.documentElement.style.visibility='hidden';q.delete('bridge');q.delete('v');const target=new URL('../',location.href);target.search=q.toString();target.hash='estudio';location.replace(target.href)})();
