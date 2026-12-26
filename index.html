@@ -108,9 +108,13 @@ body.inicio #app{max-width:1380px;padding-top:clamp(20px,4vh,42px);padding-botto
 
 
 
-</style><link rel="stylesheet" href="team-access.css"></head>
+</style><link rel="stylesheet" href="team-access.css"><link rel="preload" as="image" href="portada-oficina.webp?v=20261224"><link rel="stylesheet" href="launch-cover.css"></head>
 
 <body>
+<dialog id="office-launch-cover" aria-label="Portada de Oficina de bolsillo">
+  <img src="portada-oficina.webp?v=20261224" alt="Oficina de bolsillo" fetchpriority="high">
+  <button type="button" id="office-launch-skip">Entrar</button>
+</dialog><script src="launch-cover.js"></script>
 
 <style>
 
